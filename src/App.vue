@@ -7,7 +7,7 @@ import BottomNav from './components/sections/BottomNav.vue'
 import { usePreloadAssets } from './composables/usePreloadAssets'
 import { useWedding } from './composables/useWedding'
 
-const { guest, wedding, coupleNickname, quoteText, quoteVerse, logoMempelai, error, bride, groom, leftBackground } = useWedding()
+const { guest, wedding, coupleNickname, quoteText, quoteVerse, logoMempelai, error, errorCode, bride, groom, leftBackground } = useWedding()
 const { coverLoaded, preloadCover, preloadInviteBody } = usePreloadAssets()
 
 /*
@@ -127,7 +127,7 @@ function onSplashLeave() {
       <div v-if="error" class="restricted-overlay">
         <div class="restricted-box">
           <div class="restricted-icon">🔒</div>
-          <h2 class="restricted-title">Akses Terbatas</h2>
+          <h2 class="restricted-title">{{ errorCode === 'DEVICE_LOCKED' ? 'Perangkat Terkunci' : errorCode === 'THEME_MISMATCH' ? 'Tidak Ditemukan' : 'Akses Terbatas' }}</h2>
           <p class="restricted-message">{{ error }}</p>
         </div>
       </div>

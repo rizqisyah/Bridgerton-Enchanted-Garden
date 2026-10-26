@@ -4,10 +4,13 @@ import { resolveSlug, getHome, submitUcapan } from '../lib/api'
 const state = ref<{
   loading: boolean
   error: string | null
+  // Set with `error` when the server refuses this device (the link is locked to other devices)
+  errorCode: string | null
   data: any | null
 }>({
   loading: true,
   error: null,
+  errorCode: null,
   data: null,
 })
 
@@ -105,6 +108,7 @@ function fetchWeddingData(): Promise<void> {
   inflight = (async () => {
     state.value.loading = true
     state.value.error = null
+    state.value.errorCode = null
     try {
       const data = await getHome(slug.value, guestCode.value)
       if (!data || !data.wedding) {
@@ -119,6 +123,13 @@ function fetchWeddingData(): Promise<void> {
       }
     } catch (err: any) {
       console.error('Failed to load wedding data:', err)
+      // Unlike the other access errors below, a device lock / wrong theme is enforced, not bypassed for preview
+      if (err?.code === 'DEVICE_LOCKED' || err?.code === 'THEME_MISMATCH') {
+        state.value.error =
+          err.code === 'THEME_MISMATCH' ? 'Undangan ini tidak tersedia pada tampilan ini.' : err.message
+        state.value.errorCode = err.code
+        return
+      }
       let msg = err instanceof Error ? err.message : 'Undangan ini bersifat privat dan hanya dapat diakses melalui link resmi.'
       if (msg.includes('404') || msg.includes('not found') || msg.includes('Request failed')) {
         msg = 'Undangan ini bersifat privat dan hanya dapat diakses melalui link resmi.'
@@ -283,6 +294,7 @@ export function useWedding() {
     guestCode,
     loading: computed(() => state.value.loading),
     error: computed(() => state.value.error),
+    errorCode: computed(() => state.value.errorCode),
     wedding,
     theme,
     guest,
