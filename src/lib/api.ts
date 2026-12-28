@@ -15,9 +15,23 @@ const DEFAULT_SLUG = import.meta.env.VITE_DEFAULT_SLUG || 'tema-bridgerton'
  */
 export const DESIGN_MODE = !import.meta.env.VITE_LIVE_DATA
 
-export function resolveSlug(): string {
+function getSlugSegments(): string[] {
+  const baseSegments = (import.meta.env.BASE_URL || '/').split('/').filter(Boolean)
   const segments = window.location.pathname.split('/').filter(Boolean)
-  return segments.length ? segments[segments.length - 1] : DEFAULT_SLUG
+  return baseSegments.length &&
+    segments.length >= baseSegments.length &&
+    baseSegments.every((seg, i) => segments[i].toLowerCase() === seg.toLowerCase())
+    ? segments.slice(baseSegments.length)
+    : segments
+}
+
+export function hasExplicitSlug(): boolean {
+  return getSlugSegments().length > 0
+}
+
+export function resolveSlug(): string {
+  const rest = getSlugSegments()
+  return rest.length ? rest[rest.length - 1] : DEFAULT_SLUG
 }
 
 async function request(path: string, options: RequestInit = {}): Promise<any> {

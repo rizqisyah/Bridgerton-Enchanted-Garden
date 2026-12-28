@@ -15,21 +15,20 @@ const props = defineProps({
 })
 
 const { el, shown } = useReveal(0.15)
-const { acara, lang } = useWedding()
+const { acara, lang, isDemo } = useWedding()
 
 /*
  * Same positional read as AkadSection: `acara` carries no type/category field, so
  * Resepsi is index 1 (Akad is index 0), mirroring template-3's CeremonyBand. If
- * the list is empty or has a single entry, `event` is null. Only a wedding with no
- * acara at all (theme preview) prints Frame 244's placeholder copy; a real event's
- * empty fields stay empty.
+ * the list is empty or has a single entry, `event` is null. Only demo mode (no
+ * explicit slug) prints Frame 244's placeholder copy; a real event's empty fields stay empty.
  */
 const event = computed(() => {
   const sorted = [...(acara.value as any[])].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))
   return sorted[props.eventIndex] ?? null
 })
 
-const isPlaceholder = computed(() => (acara.value as any[]).length === 0)
+const isPlaceholder = computed(() => isDemo.value && (acara.value as any[]).length === 0)
 const hasContent = computed(() => isPlaceholder.value || !!event.value)
 const orPlaceholder = (value: string | null | undefined, placeholder: string) =>
   value?.trim() || (isPlaceholder.value ? placeholder : '')

@@ -7,7 +7,7 @@ import { useWedding } from '../../composables/useWedding'
 import { BAND_HEIGHT, LAYERS } from '../../lib/bands/hero'
 
 const { el, shown } = useReveal(0.15)
-const { wedding, coupleNickname, lang } = useWedding()
+const { wedding, coupleNickname, lang, isDemo } = useWedding()
 
 /*
  * z23 (2695:173) is the couple PORTRAIT, not artwork — the design's stock illustration.
@@ -18,7 +18,7 @@ const { wedding, coupleNickname, lang } = useWedding()
 const couplePhoto = computed(
   () => (wedding.value?.image_spouse as string) || (wedding.value?.image_cover as string) || (wedding.value?.image_bg1 as string) || '',
 )
-const heroSkip = computed(() => (couplePhoto.value ? ['2695:173'] : []))
+const heroSkip = computed(() => (couplePhoto.value || !isDemo.value ? ['2695:173'] : []))
 
 /*
  * 2695:171's Figma string is "Ahmad \nand Salma" — the break before the connector is

@@ -1,5 +1,18 @@
 import { ref, computed, onMounted } from 'vue'
-import { resolveSlug, getHome, submitUcapan } from '../lib/api'
+import { resolveSlug, hasExplicitSlug, getHome, submitUcapan } from '../lib/api'
+
+const initialData =
+  typeof window !== 'undefined' && (window as any).__INITIAL_WEDDING_DATA__
+    ? (window as any).__INITIAL_WEDDING_DATA__
+    : null
+
+if (initialData?.wedding && typeof initialData.wedding.theme_override === 'string') {
+  try {
+    initialData.wedding.theme_override = JSON.parse(initialData.wedding.theme_override)
+  } catch {
+    // ignore malformed override
+  }
+}
 
 const state = ref<{
   loading: boolean
@@ -8,10 +21,10 @@ const state = ref<{
   errorCode: string | null
   data: any | null
 }>({
-  loading: true,
+  loading: !initialData,
   error: null,
   errorCode: null,
-  data: null,
+  data: initialData,
 })
 
 /*
@@ -99,9 +112,25 @@ function applyTheme(_themeData: any, weddingData: any) {
 let appliedOverrideVars = new Set<string>()
 
 // Module-level so every section shares one slug, one request and one message listener
+const hasSlug = hasExplicitSlug()
 const slug = ref(resolveSlug())
-const guestCode = ref(new URLSearchParams(window.location.search).get('to') || '')
+const guestCode = ref(
+  (
+    new URLSearchParams(window.location.search).get('to') ||
+    new URLSearchParams(window.location.search).get('guest') ||
+    new URLSearchParams(window.location.search).get('c') ||
+    new URLSearchParams(window.location.search).get('code') ||
+    ''
+  ).trim(),
+)
 let inflight: Promise<void> | null = null
+let apiLoaded = Boolean(initialData)
+
+if (typeof document !== 'undefined' && initialData) {
+  if (initialData.theme || initialData.wedding) {
+    applyTheme(initialData.theme, initialData.wedding)
+  }
+}
 
 function fetchWeddingData(): Promise<void> {
   if (inflight) return inflight
@@ -118,6 +147,7 @@ function fetchWeddingData(): Promise<void> {
         throw new Error('Undangan ini bersifat privat dan hanya dapat diakses melalui link resmi.')
       }
       state.value.data = data
+      apiLoaded = true
       if (data?.theme || data?.wedding) {
         applyTheme(data.theme, data.wedding)
       }
@@ -134,8 +164,11 @@ function fetchWeddingData(): Promise<void> {
       if (msg.includes('404') || msg.includes('not found') || msg.includes('Request failed')) {
         msg = 'Undangan ini bersifat privat dan hanya dapat diakses melalui link resmi.'
       }
-      // state.value.error = msg
-      console.warn('Restricted access bypassed for preview:', msg)
+      if (hasSlug) {
+        state.value.error = msg
+      } else {
+        console.warn('Restricted access bypassed for preview:', msg)
+      }
     } finally {
       state.value.loading = false
       inflight = null
@@ -175,13 +208,21 @@ window.addEventListener('message', (event: MessageEvent) => {
 
 export function useWedding() {
   onMounted(() => {
-    if (!state.value.data) fetchWeddingData()
+    if (!apiLoaded) fetchWeddingData()
   })
 
   const wedding = computed(() => state.value.data?.wedding ?? null)
   const theme = computed(() => state.value.data?.theme ?? null)
   const guest = computed(() => state.value.data?.guest ?? null)
   const content = computed(() => state.value.data?.content ?? null)
+
+  /*
+   * True only when there is NO explicit slug in the URL AND the initial fetch has settled
+   * with no wedding (local design preview / API unreachable).
+   * When a slug is present in the URL, demo/default couple names, dates, quotes, and stock
+   * portraits must never render — preventing slow-connection glitches.
+   */
+  const isDemo = computed(() => !hasSlug && !state.value.loading && !wedding.value)
 
   const pengantin = computed(() => content.value?.pengantin ?? state.value.data?.pengantin ?? [])
   const acara = computed(() => content.value?.acara ?? state.value.data?.acara ?? [])
@@ -209,7 +250,7 @@ export function useWedding() {
       return orderGroomFirst ? `${groomNick} & ${brideNick}` : `${brideNick} & ${groomNick}`
     }
     if (wedding.value?.title) return wedding.value.title
-    return 'Pengantin'
+    return isDemo.value ? 'Ahmad & Salma' : ''
   })
 
   const parsedOverride = computed(() => {
@@ -224,19 +265,23 @@ export function useWedding() {
     return override || {}
   })
 
-  const quoteText = computed(() => {
-    return parsedOverride.value?.words?.quote_text || 
-           parsedOverride.value?.quote_text ||
-           parsedOverride.value?.quote?.text ||
-           'Dan di antara tanda-tanda (kebesaran-Nya) ialah Dia menciptakan pasangan-pasangan untukmu dari jenismu sendiri, agar kamu cenderung dan merasa tenteram kepadanya.'
-  })
+  function quoteField(wordKey: string, quoteKey: string, demo: string): string {
+    const o = parsedOverride.value as any
+    for (const v of [o?.words?.[wordKey], o?.quote?.[quoteKey], o?.[wordKey]]) {
+      if (typeof v === 'string') return v.trim()
+    }
+    return isDemo.value ? demo : ''
+  }
 
-  const quoteVerse = computed(() => {
-    return parsedOverride.value?.words?.quote_verse || 
-           parsedOverride.value?.quote_verse ||
-           parsedOverride.value?.quote?.verse ||
-           'QS. Ar-Rum: 21'
-  })
+  const quoteText = computed(() =>
+    quoteField(
+      'quote_text',
+      'text',
+      'Dan di antara tanda-tanda (kebesaran-Nya) ialah Dia menciptakan pasangan-pasangan untukmu dari jenismu sendiri, agar kamu cenderung dan merasa tenteram kepadanya.',
+    ),
+  )
+
+  const quoteVerse = computed(() => quoteField('quote_verse', 'verse', 'QS. Ar-Rum: 21'))
 
   /*
    * "Pengaturan Zoom & Posisi Foto Mempelai" in the admin's Tema tab: per-photo zoom and
@@ -291,8 +336,10 @@ export function useWedding() {
 
   return {
     slug,
+    hasSlug,
     guestCode,
     loading: computed(() => state.value.loading),
+    isDemo,
     error: computed(() => state.value.error),
     errorCode: computed(() => state.value.errorCode),
     wedding,

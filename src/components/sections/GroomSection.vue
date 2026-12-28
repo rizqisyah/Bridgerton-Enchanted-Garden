@@ -8,7 +8,7 @@ import { parentLine } from '../../lib/format'
 import { BAND_HEIGHT, LAYERS } from '../../lib/bands/groom'
 
 const { el, shown } = useReveal(0.15)
-const { groom, lang, groomPhotoStyle } = useWedding()
+const { groom, lang, groomPhotoStyle, isDemo } = useWedding()
 
 /*
  * 2699:211 is the design's illustrated portrait; 2699:212 (z63/z64) is the ornate
@@ -16,21 +16,21 @@ const { groom, lang, groomPhotoStyle } = useWedding()
  * portrait. The aperture below was measured off the plate's own alpha, the same way
  * HeroSection's was, so a real photo can take the illustration's place when the API
  * has one. photo_url is a cross-origin upload host, so a 404 there would leave a
- * broken image inside the frame -- fall back to the illustration if it fails to load.
+ * broken image inside the frame -- fall back to the illustration only in demo mode.
  */
 const photoFailed = ref(false)
 const photo = computed(() =>
   !photoFailed.value ? ((groom.value?.photo_url as string) || '') : '',
 )
-const artSkip = computed(() => (photo.value ? ['2699:211'] : []))
+const artSkip = computed(() => (photo.value || !isDemo.value ? ['2699:211'] : []))
 
 // 2699:214 is one text node, "Ahmad \nSoetrisno Budianto, S.Pd" -- first name on its
-// own line, the rest of the name below. Fallback is the design's exact node text.
+// own line, the rest of the name below. Fallback is only for demo mode (no slug).
 const groomName = computed(() => {
-  return groom.value?.name?.trim() || 'Ahmad Soetrisno Budianto, S.Pd'
+  return groom.value?.name?.trim() || (isDemo.value ? 'Ahmad Soetrisno Budianto, S.Pd' : '')
 })
 const parents = computed(
-  () => parentLine(groom.value, lang.value) || 'Putra Pertama dari  Bapak Hasbih Muhammad  & Ibu Siti Nurhamidin',
+  () => parentLine(groom.value, lang.value) || (isDemo.value ? 'Putra Pertama dari  Bapak Hasbih Muhammad  & Ibu Siti Nurhamidin' : ''),
 )
 </script>
 

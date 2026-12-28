@@ -8,21 +8,21 @@ import { formatEventDate, formatEventTime } from '../../lib/format'
 import { BAND_HEIGHT, LAYERS } from '../../lib/bands/akad'
 
 const { el, shown } = useReveal(0.15)
-const { acara, lang } = useWedding()
+const { acara, lang, isDemo } = useWedding()
 
 /*
  * `acara` is a flat, ordered list with no type/category field to key off, so this
  * mirrors template-3's CeremonyBand: positional index into the list. Index 0 is
  * Akad, 1 is Resepsi (see ResepsiSection.vue). An empty list, or a list with only
- * one entry, leaves `event` null. Only a wedding with no acara at all (theme preview)
- * prints Frame 244's placeholder copy; a real event's empty fields stay empty.
+ * one entry, leaves `event` null. Only demo mode (no explicit slug) prints Frame 244's
+ * placeholder copy; a real event's empty fields stay empty.
  */
 const event = computed(() => {
   const sorted = [...(acara.value as any[])].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))
   return sorted[0] ?? null
 })
 
-const isPlaceholder = computed(() => (acara.value as any[]).length === 0)
+const isPlaceholder = computed(() => isDemo.value && (acara.value as any[]).length === 0)
 const hasContent = computed(() => isPlaceholder.value || !!event.value)
 const orPlaceholder = (value: string | null | undefined, placeholder: string) =>
   value?.trim() || (isPlaceholder.value ? placeholder : '')

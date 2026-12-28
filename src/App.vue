@@ -7,8 +7,14 @@ import BottomNav from './components/sections/BottomNav.vue'
 import { usePreloadAssets } from './composables/usePreloadAssets'
 import { useWedding } from './composables/useWedding'
 
-const { guest, wedding, coupleNickname, quoteText, quoteVerse, logoMempelai, error, errorCode, bride, groom, leftBackground } = useWedding()
+const { guest, wedding, coupleNickname, quoteText, quoteVerse, logoMempelai, loading, error, errorCode, bride, groom, leftBackground } = useWedding()
 const { coverLoaded, preloadCover, preloadInviteBody } = usePreloadAssets()
+
+/*
+ * Hold the cover reveal until BOTH the 36 cover layers AND the wedding API response are ready
+ * so a slow connection never flashes default/empty couple names, language, or monogram logo.
+ */
+const coverReady = computed(() => coverLoaded.value && !loading.value)
 
 /*
  * Called once during setup with computed values. Inside a watchEffect every re-run
@@ -60,7 +66,9 @@ const guestName = computed(() => {
   if (guest.value?.guest_name) {
     return guest.value.guest_name
   }
-  const urlParam = new URLSearchParams(location.search).get('to')
+  if (loading.value) return ''
+  const urlParam = (new URLSearchParams(location.search).get('to') || '').trim()
+  if (urlParam && /^[A-Za-z]{2,4}\d{2,6}$/.test(urlParam)) return ''
   return urlParam || 'Nama Tamu'
 })
 
@@ -110,14 +118,14 @@ function onSplashLeave() {
     <!-- Desktop only: the invitation is a 430px column, this fills the rest. -->
     <div class="desktop-left-column" :style="leftBackgroundStyle">
       <div class="left-overlay"></div>
-      <div class="left-content">
-        <div class="left-header">
+      <div v-if="!loading && (leftTitle || quoteText)" class="left-content">
+        <div v-if="leftTitle" class="left-header">
           <p class="left-subtitle">{{ leftSubtitle }}</p>
           <h1 class="left-title">{{ leftTitle }}</h1>
         </div>
-        <div class="left-quote-container">
+        <div v-if="quoteText" class="left-quote-container">
           <p class="left-quote">&ldquo;{{ quoteText }}&rdquo;</p>
-          <span class="left-quote-verse">{{ quoteVerse }}</span>
+          <span v-if="quoteVerse" class="left-quote-verse">{{ quoteVerse }}</span>
         </div>
       </div>
     </div>
@@ -139,7 +147,7 @@ function onSplashLeave() {
             :guest-name="guestName"
             :couple-name="leftTitle"
             :image-logo="logoMempelai"
-            :ready="coverLoaded"
+            :ready="coverReady"
             @open="openInvitation"
           />
         </Transition>

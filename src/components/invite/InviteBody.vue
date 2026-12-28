@@ -21,7 +21,7 @@ import GallerySection from '../sections/GallerySection.vue'
 import FooterSection from '../sections/FooterSection.vue'
 import { useWedding } from '../../composables/useWedding'
 
-const { acara } = useWedding()
+const { acara, isDemo } = useWedding()
 </script>
 
 <template>
@@ -37,8 +37,8 @@ const { acara } = useWedding()
     <TheDaySection />
     <AkadSection />
     
-    <!-- Render placeholders if no events (e.g. design mode) -->
-    <ResepsiSection v-if="!acara || acara.length === 0" />
+    <!-- Render placeholders only in demo mode (no explicit slug) if no events -->
+    <ResepsiSection v-if="isDemo && (!acara || acara.length === 0)" />
     
     <!-- Render a Resepsi section for each event after the first one -->
     <template v-else-if="acara && acara.length > 1">

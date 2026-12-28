@@ -21,14 +21,14 @@ import { useWedding } from '../../composables/useWedding'
 import { BAND_HEIGHT, LAYERS } from '../../lib/bands/footer'
 
 const { el, shown } = useReveal()
-const { groom, bride, wedding, lang, closingMessage, logoMempelai } = useWedding()
+const { groom, bride, wedding, lang, closingMessage, logoMempelai, isDemo } = useWedding()
 
 // Same short name and order as the cover's couple line (coupleNickname).
 const shortName = (p: any, fallback: string) =>
   (p?.nickname as string)?.trim() || (p?.name as string)?.trim().split(' ')[0] || fallback
 const couple = computed(() => {
-  const g = shortName(groom.value, 'Ahmad')
-  const b = shortName(bride.value, 'Salma')
+  const g = shortName(groom.value, isDemo.value ? 'Ahmad' : '')
+  const b = shortName(bride.value, isDemo.value ? 'Salma' : '')
   return (wedding.value?.order_groom_first ?? true) ? [g, b] : [b, g]
 })
 
@@ -107,7 +107,7 @@ const layers = computed(() =>
     <!-- 2712:321 TEXT_PATH, string only in `name`; #4d4d2d, rendered straight (see note above). -->
     <p class="footer__of">The Wedding Of</p>
     <!-- 2712:322 — Charoly Demo 40, #732222. -->
-    <p class="footer__couple">{{ couple[0] }}<br />&amp;<br />{{ couple[1] }}</p>
+    <p v-if="couple[0] || couple[1]" class="footer__couple">{{ couple[0] }}<br />&amp;<br />{{ couple[1] }}</p>
 
     <!-- 2712:326 — Ibarra Real Nova 12, #ffffff, on the olive bar (2712:325, art). -->
     <p class="footer__credit">Created by @25ribuaja x Qinvi</p>

@@ -8,27 +8,25 @@ import { parentLine } from '../../lib/format'
 import { BAND_HEIGHT, LAYERS } from '../../lib/bands/bride'
 
 const { el, shown } = useReveal(0.15)
-const { bride, lang, bridePhotoStyle } = useWedding()
+const { bride, lang, bridePhotoStyle, isDemo } = useWedding()
 
 /*
  * 2699:251 is the design's illustrated portrait; 2699:254 (z64) is the ornate plate
  * painted ABOVE it, and the transparent hole in that plate is what crops the portrait.
  * The aperture below was measured off the plate's own alpha, the same way HeroSection's
  * was, so a real photo can take the illustration's place when the API has one.
- * photo_url is a cross-origin upload host, so a 404 there would leave a broken image
- * inside the frame -- fall back to the illustration if it fails to load.
  */
 const photoFailed = ref(false)
 const photo = computed(() =>
   !photoFailed.value ? ((bride.value?.photo_url as string) || '') : '',
 )
-const artSkip = computed(() => (photo.value ? ['2699:251'] : []))
+const artSkip = computed(() => (photo.value || !isDemo.value ? ['2699:251'] : []))
 
 // Frame 244 prints the short name on its own line, then the full name/title
-// below it — the design's own strings are the fallback for an unconfigured render.
-const fullName = computed(() => bride.value?.name?.trim() || 'Putri Kartika, S.E')
+// below it — the design's own strings are the fallback only in demo mode (no slug).
+const fullName = computed(() => bride.value?.name?.trim() || (isDemo.value ? 'Putri Kartika, S.E' : ''))
 const parents = computed(
-  () => parentLine(bride.value, lang.value) || 'Putri Pertama dari  Bapak Harith Satyo\n& Ibu Nuri Mulyana',
+  () => parentLine(bride.value, lang.value) || (isDemo.value ? 'Putri Pertama dari  Bapak Harith Satyo\n& Ibu Nuri Mulyana' : ''),
 )
 </script>
 
