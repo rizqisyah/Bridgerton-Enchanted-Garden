@@ -23,7 +23,7 @@ import { googleCalendarUrl } from '../../lib/calendar'
 import { BAND_HEIGHT, LAYERS } from '../../lib/bands/countdown'
 
 const { el, shown } = useReveal(0.15)
-const { acara, lang, coupleNickname, wedding } = useWedding()
+const { acara, lang, coupleNickname, wedding, isDemo } = useWedding()
 const events = computed(() => [...(acara.value as any[])].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0)))
 
 /*
@@ -49,9 +49,8 @@ const calendarUrl = computed(() => {
 
 /*
  * Frame 244's akad card reads "Minggu, 2 Agustus 2026, 12.00 WIB", so that is the
- * target when no event is configured -- a real countdown against the design's own
- * date rather than four hardcoded zeros. That date is in the past, so the design's
- * own 0 0 0 0 is still what renders, which is the point.
+ * target in demo mode when no event is configured -- a real countdown against the design's
+ * own date rather than four hardcoded zeros.
  */
 const DESIGN_DATE = '2026-08-02'
 const DESIGN_TIME = '12:00'
@@ -59,16 +58,15 @@ const DESIGN_TIME = '12:00'
 /*
  * The countdown runs to the wedding's own "Tanggal Countdown" (General settings, a
  * timestamp with its zone, so it is the exact instant everywhere). Without one it falls
- * back to the Save the Date acara's start, then to the design's date.
+ * back to the Save the Date acara's start, then to the design's date only in demo mode.
  */
 const target = computed(() => {
   const raw = wedding.value?.countdown_date
   const set = raw ? new Date(raw) : null
   if (set && !Number.isNaN(set.getTime())) return set
   const e = saveTheDate.value
-  return e
-    ? parseEventStart(e.event_date, e.event_time)
-    : parseEventStart(DESIGN_DATE, DESIGN_TIME)
+  if (e) return parseEventStart(e.event_date, e.event_time)
+  return isDemo.value ? parseEventStart(DESIGN_DATE, DESIGN_TIME) : null
 })
 
 // The design ships 0 0 0 0, so an unconfigured render matches the reference.

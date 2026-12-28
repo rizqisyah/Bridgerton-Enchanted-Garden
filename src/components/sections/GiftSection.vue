@@ -54,7 +54,7 @@ const FALLBACK: Account[] = [
 ]
 
 const { el, shown } = useReveal()
-const { gift, lang, wedding } = useWedding()
+const { gift, lang, isDemo } = useWedding()
 
 /*
  * The API's rekening rows are accounts only — there is no address field. The row
@@ -73,8 +73,8 @@ const accounts = computed<Account[]>(() => {
         : { bank_name: g.bank_name, account_number: number, account_name: name }
     })
     .filter((a) => a.account_number || a.account_name)
-  // Design mock only when there is no wedding at all; a real one shows its own rows or none
-  return live.length || wedding.value ? live : FALLBACK
+  // Design mock only in demo mode (no explicit slug); a real wedding shows its own rows or none
+  return isDemo.value && !live.length ? FALLBACK : live
 })
 
 /*
